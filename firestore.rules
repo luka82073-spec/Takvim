@@ -1,0 +1,229 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(value) {
+      return value is timestamp && value <= request.time;
+    }
+
+    // --- Validation Helpers ---
+    function isValidCalendarSettings(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.calendarMode in ['TEAR_OFF', 'MONTHLY'] &&
+        data.paperTheme in ['CLASSIC_CREAM', 'SAGE_MIST', 'MIDNIGHT_PAPER', 'DUSTY_ROSE', 'WINTER_FESTIVE', 'EID_EMERALD', 'FESTIVE_AMBER', 'APRIL_SKY', 'REPUBLIC_GOLD', 'SPRING_BLOSSOM'] &&
+        data.accentKey in ['CRIMSON', 'COBALT', 'EMERALD', 'AMBER', 'PLUM'] &&
+        data.fontStyle in ['SERIF', 'SANS', 'NOSTALGIC'] &&
+        (!('showClockSeconds' in data) || data.showClockSeconds is bool) &&
+        (!('showDailyQuote' in data) || data.showDailyQuote is bool) &&
+        (!('showMoonPhase' in data) || data.showMoonPhase is bool) &&
+        (!('showWeekNumber' in data) || data.showWeekNumber is bool) &&
+        (!('hapticEnabled' in data) || data.hapticEnabled is bool) &&
+        (!('morningGameEnabled' in data) || data.morningGameEnabled is bool) &&
+        (!('morningGameHour' in data) || (data.morningGameHour is int && data.morningGameHour >= 0 && data.morningGameHour <= 23)) &&
+        (!('morningGameMinute' in data) || (data.morningGameMinute is int && data.morningGameMinute >= 0 && data.morningGameMinute <= 59)) &&
+        (!('eveningTaskEnabled' in data) || data.eveningTaskEnabled is bool) &&
+        (!('eveningTaskHour' in data) || (data.eveningTaskHour is int && data.eveningTaskHour >= 0 && data.eveningTaskHour <= 23)) &&
+        (!('eveningTaskMinute' in data) || (data.eveningTaskMinute is int && data.eveningTaskMinute >= 0 && data.eveningTaskMinute <= 59)) &&
+        (!('totalPoints' in data) || (data.totalPoints is int && data.totalPoints >= 0 && data.totalPoints <= 10000000)) &&
+        (!('currentStreak' in data) || (data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 100000)) &&
+        (!('lastCompletedDateKey' in data) || (data.lastCompletedDateKey is string && data.lastCompletedDateKey.size() <= 16)) &&
+        (!('unlockedThemes' in data) || (data.unlockedThemes is list && data.unlockedThemes.size() <= 20 && (data.unlockedThemes.size() == 0 || data.unlockedThemes[0] is string))) &&
+        (!('holidayCompletedIds' in data) || (data.holidayCompletedIds is list && data.holidayCompletedIds.size() <= 30 && (data.holidayCompletedIds.size() == 0 || data.holidayCompletedIds[0] is string))) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReminder(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 500)) &&
+        data.category in ['GENERAL', 'MORNING', 'GAME', 'TASK', 'SPECIAL'] &&
+        (!('dateKey' in data) || (data.dateKey is string && data.dateKey.size() <= 16)) &&
+        data.hour is int && data.hour >= 0 && data.hour <= 23 &&
+        data.minute is int && data.minute >= 0 && data.minute <= 59 &&
+        data.repeatType in ['ONCE', 'DAILY', 'WEEKDAYS', 'WEEKENDS', 'CUSTOM'] &&
+        (!('repeatDays' in data) || (data.repeatDays is list && data.repeatDays.size() <= 7 && (data.repeatDays.size() == 0 || data.repeatDays[0] is int))) &&
+        data.enabled is bool &&
+        (!('notifySound' in data) || data.notifySound is bool) &&
+        (!('completedDates' in data) || (data.completedDates is list && data.completedDates.size() <= 366 && (data.completedDates.size() == 0 || data.completedDates[0] is string))) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGameProgress(data, userId, pathDateKey) {
+      return data.userId is string && data.userId == userId &&
+        data.dateKey is string && data.dateKey == pathDateKey && data.dateKey.size() >= 8 && data.dateKey.size() <= 16 &&
+        data.riddleSolved is bool &&
+        (!('riddleHintsUsed' in data) || (data.riddleHintsUsed is int && data.riddleHintsUsed >= 0 && data.riddleHintsUsed <= 10)) &&
+        data.puzzleSolved is bool &&
+        data.taskCompleted is bool &&
+        (!('taskNote' in data) || (data.taskNote is string && data.taskNote.size() <= 400)) &&
+        (!('pointsEarned' in data) || (data.pointsEarned is int && data.pointsEarned >= 0 && data.pointsEarned <= 1000)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDailyNote(data, userId, pathDateKey) {
+      return data.userId is string && data.userId == userId &&
+        data.dateKey is string && data.dateKey == pathDateKey && data.dateKey.size() >= 8 && data.dateKey.size() <= 16 &&
+        data.content is string && data.content.size() <= 800 &&
+        data.mood in ['CALM', 'HAPPY', 'FOCUSED', 'TIRED', 'INSPIRED'] &&
+        (!('penMark' in data) || data.penMark in ['NONE', 'CIRCLE', 'UNDERLINE', 'CHECK', 'CROSS']) &&
+        (!('penInk' in data) || data.penInk in ['ROYAL_BLUE', 'CRIMSON', 'EMERALD', 'SEPIA']) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDeskInk(data, userId, pathMonthKey) {
+      return data.userId is string && data.userId == userId &&
+        data.monthKey is string && data.monthKey == pathMonthKey && data.monthKey.size() >= 6 && data.monthKey.size() <= 12 &&
+        data.inkData is string && data.inkData.size() <= 20000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- User-Scoped Subcollections ---
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId) && isValidId(settingId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(settingId) &&
+                       isValidCalendarSettings(incoming(), userId) &&
+                       incoming().keys().hasAll(['userId', 'calendarMode', 'paperTheme', 'accentKey', 'fontStyle', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'calendarMode', 'paperTheme', 'accentKey', 'fontStyle',
+                         'showClockSeconds', 'showDailyQuote', 'showMoonPhase', 'showWeekNumber', 'hapticEnabled',
+                         'morningGameEnabled', 'morningGameHour', 'morningGameMinute',
+                         'eveningTaskEnabled', 'eveningTaskHour', 'eveningTaskMinute',
+                         'totalPoints', 'currentStreak', 'lastCompletedDateKey',
+                         'unlockedThemes', 'holidayCompletedIds', 'createdAt', 'updatedAt'
+                       ]);
+      allow update: if isOwner(userId) &&
+                       isValidId(settingId) &&
+                       isValidCalendarSettings(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'calendarMode', 'paperTheme', 'accentKey', 'fontStyle',
+                         'showClockSeconds', 'showDailyQuote', 'showMoonPhase', 'showWeekNumber', 'hapticEnabled',
+                         'morningGameEnabled', 'morningGameHour', 'morningGameMinute',
+                         'eveningTaskEnabled', 'eveningTaskHour', 'eveningTaskMinute',
+                         'totalPoints', 'currentStreak', 'lastCompletedDateKey',
+                         'unlockedThemes', 'holidayCompletedIds', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(settingId);
+    }
+
+    match /users/{userId}/reminders/{reminderId} {
+      allow get: if isOwner(userId) && isValidId(reminderId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(reminderId) &&
+                       isValidReminder(incoming(), userId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'category', 'hour', 'minute', 'repeatType', 'enabled', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'note', 'category', 'dateKey', 'hour', 'minute',
+                         'repeatType', 'repeatDays', 'enabled', 'notifySound', 'completedDates',
+                         'createdAt', 'updatedAt'
+                       ]);
+      allow update: if isOwner(userId) &&
+                       isValidId(reminderId) &&
+                       isValidReminder(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'note', 'category', 'dateKey', 'hour', 'minute',
+                           'repeatType', 'repeatDays', 'enabled', 'notifySound', 'completedDates', 'updatedAt'
+                         ])
+                       );
+      allow delete: if isOwner(userId) && isValidId(reminderId);
+    }
+
+    match /users/{userId}/gameProgress/{dateKey} {
+      allow get: if isOwner(userId) && isValidId(dateKey);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(dateKey) &&
+                       isValidGameProgress(incoming(), userId, dateKey) &&
+                       incoming().keys().hasAll(['userId', 'dateKey', 'riddleSolved', 'puzzleSolved', 'taskCompleted', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'dateKey', 'riddleSolved', 'riddleHintsUsed',
+                         'puzzleSolved', 'taskCompleted', 'taskNote', 'pointsEarned',
+                         'createdAt', 'updatedAt'
+                       ]);
+      allow update: if isOwner(userId) &&
+                       isValidId(dateKey) &&
+                       isValidGameProgress(incoming(), userId, dateKey) &&
+                       incoming().userId == existing().userId &&
+                       incoming().dateKey == existing().dateKey &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'riddleSolved', 'riddleHintsUsed', 'puzzleSolved',
+                         'taskCompleted', 'taskNote', 'pointsEarned', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(dateKey);
+    }
+
+    match /users/{userId}/dailyNotes/{dateKey} {
+      allow get: if isOwner(userId) && isValidId(dateKey);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(dateKey) &&
+                       isValidDailyNote(incoming(), userId, dateKey) &&
+                       incoming().keys().hasAll(['userId', 'dateKey', 'content', 'mood', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'dateKey', 'content', 'mood', 'penMark', 'penInk', 'createdAt', 'updatedAt']);
+      allow update: if isOwner(userId) &&
+                       isValidId(dateKey) &&
+                       isValidDailyNote(incoming(), userId, dateKey) &&
+                       incoming().userId == existing().userId &&
+                       incoming().dateKey == existing().dateKey &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['content', 'mood', 'penMark', 'penInk', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(dateKey);
+    }
+
+    match /users/{userId}/deskInk/{monthKey} {
+      allow get: if isOwner(userId) && isValidId(monthKey);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(monthKey) &&
+                       isValidDeskInk(incoming(), userId, monthKey) &&
+                       incoming().keys().hasAll(['userId', 'monthKey', 'inkData', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'monthKey', 'inkData', 'createdAt', 'updatedAt']);
+      allow update: if isOwner(userId) &&
+                       isValidId(monthKey) &&
+                       isValidDeskInk(incoming(), userId, monthKey) &&
+                       incoming().userId == existing().userId &&
+                       incoming().monthKey == existing().monthKey &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['inkData', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(monthKey);
+    }
+  }
+}

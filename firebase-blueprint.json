@@ -1,0 +1,129 @@
+{
+  "entities": {
+    "CalendarSettings": {
+      "title": "CalendarSettings",
+      "description": "User customization preferences, routine reminder schedule, and mini-game streak totals.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "calendarMode": { "type": "string", "enum": ["TEAR_OFF", "MONTHLY"] },
+        "paperTheme": {
+          "type": "string",
+          "enum": ["CLASSIC_CREAM", "SAGE_MIST", "MIDNIGHT_PAPER", "DUSTY_ROSE", "WINTER_FESTIVE", "EID_EMERALD", "FESTIVE_AMBER", "APRIL_SKY", "REPUBLIC_GOLD", "SPRING_BLOSSOM"]
+        },
+        "accentKey": { "type": "string", "enum": ["CRIMSON", "COBALT", "EMERALD", "AMBER", "PLUM"] },
+        "fontStyle": { "type": "string", "enum": ["SERIF", "SANS", "NOSTALGIC"] },
+        "showClockSeconds": { "type": "boolean" },
+        "showDailyQuote": { "type": "boolean" },
+        "showMoonPhase": { "type": "boolean" },
+        "showWeekNumber": { "type": "boolean" },
+        "hapticEnabled": { "type": "boolean" },
+        "morningGameEnabled": { "type": "boolean" },
+        "morningGameHour": { "type": "integer" },
+        "morningGameMinute": { "type": "integer" },
+        "eveningTaskEnabled": { "type": "boolean" },
+        "eveningTaskHour": { "type": "integer" },
+        "eveningTaskMinute": { "type": "integer" },
+        "totalPoints": { "type": "integer" },
+        "currentStreak": { "type": "integer" },
+        "lastCompletedDateKey": { "type": "string" },
+        "unlockedThemes": { "type": "array" },
+        "holidayCompletedIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "calendarMode", "paperTheme", "accentKey", "fontStyle", "createdAt", "updatedAt"]
+    },
+    "ReminderItem": {
+      "title": "ReminderItem",
+      "description": "User-created customizable calendar reminder with repeat schedule and notification settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "note": { "type": "string" },
+        "category": { "type": "string", "enum": ["GENERAL", "MORNING", "GAME", "TASK", "SPECIAL"] },
+        "dateKey": { "type": "string" },
+        "hour": { "type": "integer" },
+        "minute": { "type": "integer" },
+        "repeatType": { "type": "string", "enum": ["ONCE", "DAILY", "WEEKDAYS", "WEEKENDS", "CUSTOM"] },
+        "repeatDays": { "type": "array" },
+        "enabled": { "type": "boolean" },
+        "notifySound": { "type": "boolean" },
+        "completedDates": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "category", "hour", "minute", "repeatType", "enabled", "createdAt", "updatedAt"]
+    },
+    "DailyGameProgress": {
+      "title": "DailyGameProgress",
+      "description": "Per-date completion status for the daily riddle, puzzle, and task mini-games.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "riddleSolved": { "type": "boolean" },
+        "riddleHintsUsed": { "type": "integer" },
+        "puzzleSolved": { "type": "boolean" },
+        "taskCompleted": { "type": "boolean" },
+        "taskNote": { "type": "string" },
+        "pointsEarned": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "dateKey", "riddleSolved", "puzzleSolved", "taskCompleted", "createdAt", "updatedAt"]
+    },
+    "DailyNote": {
+      "title": "DailyNote",
+      "description": "Optional short journal note, mood, and fountain-pen day mark attached to a calendar date.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "content": { "type": "string" },
+        "mood": { "type": "string", "enum": ["CALM", "HAPPY", "FOCUSED", "TIRED", "INSPIRED"] },
+        "penMark": { "type": "string", "enum": ["NONE", "CIRCLE", "UNDERLINE", "CHECK", "CROSS"] },
+        "penInk": { "type": "string", "enum": ["ROYAL_BLUE", "CRIMSON", "EMERALD", "SEPIA"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "dateKey", "content", "mood", "createdAt", "updatedAt"]
+    },
+    "DeskInkDocument": {
+      "title": "DeskInkDocument",
+      "description": "Freehand fountain-pen strokes drawn over a desk calendar month sheet.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "inkData": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "monthKey", "inkData", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/CalendarSettings" },
+      "description": "User calendar preferences document (id: preferences)."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/ReminderItem" },
+      "description": "Per-user scheduled calendar reminders."
+    },
+    "/users/{userId}/gameProgress/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyGameProgress" },
+      "description": "Per-user mini-game progress keyed by YYYY-MM-DD."
+    },
+    "/users/{userId}/dailyNotes/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyNote" },
+      "description": "Per-user short notes attached to calendar leaves keyed by YYYY-MM-DD."
+    },
+    "/users/{userId}/deskInk/{monthKey}": {
+      "schema": { "$ref": "#/entities/DeskInkDocument" },
+      "description": "Per-user freehand fountain-pen ink layer keyed by YYYY-MM."
+    }
+  }
+}

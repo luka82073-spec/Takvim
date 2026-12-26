@@ -1,0 +1,6 @@
+{
+  "name": "Yaprak Takvim",
+  "description": "Özelleştirilebilir yaprak koparmalı ve klasik aylık takvim; günlük bilmeceler, bulmacalar, görevler ve hatırlatıcı bildirimler.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

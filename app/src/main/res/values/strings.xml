@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Yaprak Takvim</string>
+    <string name="tab_calendar">Takvim</string>
+    <string name="tab_games">Oyunlar</string>
+    <string name="tab_reminders">Hatırlatıcı</string>
+    <string name="tab_customize">Özelleştir</string>
+    <string name="mode_tear_off">Yaprak</string>
+    <string name="mode_monthly">Masa</string>
+    <string name="action_tear_off">Yaprağı Kopar</string>
+    <string name="action_back_today">Bugüne Dön</string>
+    <string name="action_add_reminder">Hatırlatıcı Ekle</string>
+    <string name="action_sign_in_google">Google ile Giriş Yap</string>
+    <string name="action_sign_out">Çıkış Yap</string>
+    <string name="notification_channel_name">Takvim Hatırlatıcıları</string>
+    <string name="notification_channel_desc">Günlük bilmece, bulmaca, görev ve kişisel takvim hatırlatmaları</string>
+</resources>
